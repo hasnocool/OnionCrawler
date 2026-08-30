@@ -1,0 +1,8 @@
+[package]
+name = "onioncrawler-fixtures"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+onioncrawler-core = { path = "../onioncrawler-core" }

@@ -71,12 +71,19 @@ pub fn validate_onion_url(raw: &str, policy: &CrawlPolicy, depth: u16) -> Result
         return Err(PolicyError::UnsupportedScheme);
     }
 
-    let host = url.host_str().ok_or(PolicyError::NotOnionService)?.to_ascii_lowercase();
+    let host = url
+        .host_str()
+        .ok_or(PolicyError::NotOnionService)?
+        .to_ascii_lowercase();
     let Some(label) = host.strip_suffix(".onion") else {
         return Err(PolicyError::NotOnionService);
     };
 
-    if label.len() != ONION_V3_LABEL_LEN || !label.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) {
+    if label.len() != ONION_V3_LABEL_LEN
+        || !label
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    {
         return Err(PolicyError::NotOnionService);
     }
 
@@ -103,6 +110,45 @@ pub struct ExtractedLink {
     pub text: String,
 }
 
+/// Information extracted from a v3 hidden service descriptor.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DescriptorInfo {
+    /// Revision counter of the descriptor.
+    pub revision_counter: u64,
+
+    /// Introduction points of the service.
+    pub introduction_points: Vec<IntroductionPoint>,
+
+    /// Expiry time of the descriptor.
+    pub expiry_time: u64,
+
+    /// Client authentication requirements, if any.
+    pub client_auth: Option<ClientAuth>,
+}
+
+/// Introduction point information from a descriptor.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IntroductionPoint {
+    /// The introduction point's onion address.
+    pub onion_address: String,
+
+    /// Port the introduction point is listening on.
+    pub port: u16,
+
+    /// Authentication key for the introduction point.
+    pub auth_key: Vec<u8>,
+}
+
+/// Client authentication configuration.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ClientAuth {
+    /// Authentication type (e.g., "basic").
+    pub auth_type: String,
+
+    /// Authentication key material.
+    pub auth_key: Vec<u8>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Document {
     pub url: String,
@@ -114,11 +160,12 @@ pub struct Document {
     pub fetched_at: String,
     pub sha256_hex: String,
     pub links: Vec<ExtractedLink>,
+    pub descriptor_info: Option<DescriptorInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum CrawlOutcome {
-    Indexed(Document),
+    Indexed(Box<Document>),
     Skipped { url: String, reason: String },
     Failed { url: String, reason: String },
 }
@@ -129,14 +176,16 @@ mod tests {
 
     fn policy() -> CrawlPolicy {
         let mut p = CrawlPolicy::default();
-        p.allowlisted_onions.insert(format!("{}.onion", "a".repeat(56)));
+        p.allowlisted_onions
+            .insert(format!("{}.onion", "a".repeat(56)));
         p
     }
 
     #[test]
     fn accepts_allowlisted_v3_onion() {
         let p = policy();
-        let url = validate_onion_url(&format!("http://{}.onion/path#frag", "a".repeat(56)), &p, 0).unwrap();
+        let url = validate_onion_url(&format!("http://{}.onion/path#frag", "a".repeat(56)), &p, 0)
+            .unwrap();
         assert_eq!(url.fragment(), None);
     }
 

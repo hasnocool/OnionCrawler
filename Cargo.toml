@@ -1,0 +1,34 @@
+# OnionCrawler workspace manifest
+[workspace]
+resolver = "3"
+members = [
+    "crates/onioncrawler-core",
+    "crates/onioncrawler-crawler",
+    "crates/onioncrawler-cli",
+    "crates/onioncrawler-fixtures",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.98"
+license = "UNLICENSED"
+repository = "https://github.com/hasnocool/OnionCrawler"
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+blake3 = "1"
+clap = { version = "4", features = ["derive", "env"] }
+futures = "0.3"
+http = "1"
+percent-encoding = "2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "socks"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = { version = "2", features = ["serde"] }
